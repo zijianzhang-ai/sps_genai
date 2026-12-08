@@ -14,6 +14,8 @@ from torchvision.utils import make_grid
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from helper_lib.model import UNet, DiffusionModel, offset_cosine_diffusion_schedule
 from helper_lib.energy_model import EnergyModel, generate_samples as generate_ebm_samples
+from functools import lru_cache
+from train_assignment5 import make_prompt, generate_answers
 
 app = FastAPI()
 
@@ -422,3 +424,44 @@ def generate_with_ebm(
         image_buffer,
         media_type="image/png",
     )
+
+# Assignment 5: question answering with the selected RL checkpoint.
+RL_CHECKPOINT_DIR = (
+    Path(__file__).resolve().parent
+    / "checkpoints_assignment5_rl"
+    / "checkpoints_assignment5_rl_2"
+)
+
+
+class RLQuestionRequest(BaseModel):
+    context: str
+    question: str
+
+
+@lru_cache(maxsize=1)
+def load_rl_model():
+    tokenizer = AutoTokenizer.from_pretrained(
+        RL_CHECKPOINT_DIR, local_files_only=True
+    )
+    model = AutoModelForCausalLM.from_pretrained(
+        RL_CHECKPOINT_DIR, local_files_only=True
+    )
+    model.eval()
+    return model, tokenizer
+
+
+@app.post("/generate_with_rl")
+def generate_with_rl(request: RLQuestionRequest):
+    context = request.context.strip()
+    question = request.question.strip()
+    if not context or not question:
+        raise HTTPException(
+            status_code=422,
+            detail="Both context and question must contain text.",
+        )
+
+    model, tokenizer = load_rl_model()
+    example = {"context": context, "question": question}
+    prompt_ids = make_prompt(tokenizer, example)
+    _, _, answers = generate_answers(model, tokenizer, prompt_ids)
+    return {"answer": answers[0].strip()}

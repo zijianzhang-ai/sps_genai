@@ -17,6 +17,8 @@ RUN uv sync --frozen
 COPY checkpoints_llm /code/checkpoints_llm
 COPY checkpoints_assignment4_diffusion/diffusion_best.pth /code/checkpoints_assignment4_diffusion/diffusion_best.pth
 COPY checkpoints_assignment4_ebm/ebm_latest.pth /code/checkpoints_assignment4_ebm/ebm_latest.pth
+COPY train_assignment5.py /code/train_assignment5.py
+COPY checkpoints_assignment5_rl/checkpoints_assignment5_rl_2/ /code/checkpoints_assignment5_rl/checkpoints_assignment5_rl_2/
 
 EXPOSE 80
 
